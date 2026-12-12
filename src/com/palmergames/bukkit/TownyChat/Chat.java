@@ -147,13 +147,13 @@ public class Chat extends JavaPlugin {
 	private void loadConfigs() {
 		File root = hasTowny() ? townyPlugin.getDataFolder() : getDataFolder();
 		new File(root, "settings").mkdirs();
+		// チャンネルの設定を読むときに保持役を使うので、先に作る。
+		channels = new ChannelsHolder(this);
 		if (hasTowny()) {
 			chatConfigError = !ChatSettings.loadCommentedChatConfig();
 			channelsConfigError = !ChannelsSettings.loadCommentedChannelsConfig();
-			channels = new ChannelsHolder(this);
 		} else {
 			chatConfigError = !StandaloneChat.load(this);
-			channels = new ChannelsHolder(this);
 		}
 	}
 
