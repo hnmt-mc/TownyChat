@@ -28,6 +28,11 @@ public final class ChatMention {
 		return settings;
 	}
 
+	/** 設定を差し替えます（hnmt-core が再読み込みのたびに渡します）。 */
+	public void configure(ChatMentionSettings settings) {
+		this.settings = settings;
+	}
+
 	public boolean enabled() {
 		return settings.enabled();
 	}

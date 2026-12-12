@@ -1,51 +1,31 @@
 package com.palmergames.bukkit.TownyChat.mention;
 
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
-import java.io.File;
-import java.nio.file.Files;
-import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChatMentionSettingsTest {
-	private static YamlConfiguration parse(String text) throws Exception {
-		var config = new YamlConfiguration();
-		config.loadFromString(text);
-		return config;
-	}
+	private static final String SOUND = "minecraft:entity.experience_orb.pickup";
 
 	@Test
-	void 既定の内容のファイルは既定の設定になる() throws Exception {
-		assertEquals(ChatMentionSettings.defaults(), ChatMentionSettings.load(parse(ChatMentionSettings.DEFAULT_FILE)));
-	}
-
-	@Test
-	void 足りない項目は既定値で補う() throws Exception {
-		assertEquals(ChatMentionSettings.defaults(), ChatMentionSettings.load(parse("")));
-		assertEquals("#112233", ChatMentionSettings.load(parse("color: '#112233'")).color());
+	void 正しい値から設定を作れる() {
+		var settings = ChatMentionSettings.of(true, "#112233", false, SOUND, 0.5f, 2f);
+		assertEquals("#112233", settings.color());
+		assertEquals(false, settings.soundOn());
+		assertEquals(ChatMentionSettings.defaults(), ChatMentionSettings.of(true, "#FFD54F", true, SOUND, 0.6f, 1.2f));
 	}
 
 	@Test
 	void 正しくない値は項目名つきで断る() {
-		assertTrue(assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.load(parse("color: gold"))).getMessage().contains("color"));
-		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.load(parse("enabled: 'yes'")));
-		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.load(parse("sound:\n  name: Bad Name")));
-		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.load(parse("sound:\n  volume: 2")));
-		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.load(parse("sound:\n  pitch: 0.1")));
-	}
-
-	@Test
-	void ファイルが無ければ既定の内容で作り_壊れていれば既定で動かす(@TempDir File directory) throws Exception {
-		var file = new File(directory, "mention.yml");
-		assertEquals(ChatMentionSettings.defaults(), ChatMentionSettings.loadFile(file, Logger.getAnonymousLogger()));
-		assertEquals(ChatMentionSettings.DEFAULT_FILE, Files.readString(file.toPath()));
-		Files.writeString(file.toPath(), "color: gold\n");
-		assertEquals(ChatMentionSettings.defaults(), ChatMentionSettings.loadFile(file, Logger.getAnonymousLogger()));
-		assertEquals("color: gold\n", Files.readString(file.toPath()));
+		assertTrue(assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.of(true, "gold", true, SOUND, 1f, 1f)).getMessage().contains("color"));
+		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.of(true, null, true, SOUND, 1f, 1f));
+		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.of(true, "#FFD54", true, SOUND, 1f, 1f));
+		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.of(true, "#FFD54F", true, "Bad Name", 1f, 1f));
+		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.of(true, "#FFD54F", true, null, 1f, 1f));
+		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.of(true, "#FFD54F", true, SOUND, 2f, 1f));
+		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.of(true, "#FFD54F", true, SOUND, Float.NaN, 1f));
+		assertThrows(IllegalArgumentException.class, () -> ChatMentionSettings.of(true, "#FFD54F", true, SOUND, 1f, 0.1f));
 	}
 }

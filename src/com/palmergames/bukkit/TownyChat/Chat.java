@@ -67,6 +67,8 @@ public class Chat extends JavaPlugin {
 	private Object papiexpansion;
 	private StandaloneChat standalone = null;
 	private ChatMention mention = null;
+	/** hnmt-core から渡された設定。{@code /townychat reload} で作り直しても失わないよう、プラグインの再読み込みをまたいで持つ。 */
+	private static volatile ChatMentionSettings mentionSettings = ChatMentionSettings.defaults();
 
 	private static final String requiredTownyVersion = "0.103.0.0";
 	public static boolean usingPlaceholderAPI = false;
@@ -163,8 +165,28 @@ public class Chat extends JavaPlugin {
 	 */
 	private void startMention() {
 		getDataFolder().mkdirs();
-		mention = new ChatMention(ChatMentionSettings.loadFile(new File(getDataFolder(), "mention.yml"), getLogger()));
+		mention = new ChatMention(mentionSettings);
 		pm.registerEvents(new ChatMentionListener(mention, (player, task) -> getScheduler().run(player, task)), this);
+	}
+
+	/**
+	 * 名前を呼ぶ機能の設定を受け取る。hnmt-core が、自分の設定（config.yml・sounds.yml）を起動時と再読み込みのたびに渡す。
+	 * TownyChat は設定のファイルを持たない。値が正しくないときは例外にして、今の設定のまま動かす。
+	 * メソッドの名前と引数は、hnmt-core からリフレクションで呼ばれるので、変えないこと。
+	 *
+	 * @param enabled     機能の有効・無効
+	 * @param color       呼ばれた名前の色（{@code #RRGGBB}）
+	 * @param soundOn     音を鳴らすか
+	 * @param soundName   音の名前（{@code minecraft:...}）
+	 * @param soundVolume 音量（0〜1）
+	 * @param soundPitch  高さ（0.5〜2）
+	 * @throws IllegalArgumentException 値が正しくないとき
+	 */
+	public void configureMention(boolean enabled, String color, boolean soundOn, String soundName,
+	                             float soundVolume, float soundPitch) {
+		ChatMentionSettings settings = ChatMentionSettings.of(enabled, color, soundOn, soundName, soundVolume, soundPitch);
+		mentionSettings = settings;
+		if (mention != null) mention.configure(settings);
 	}
 
 	/**
