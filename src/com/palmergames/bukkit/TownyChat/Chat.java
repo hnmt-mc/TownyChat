@@ -11,6 +11,9 @@ import com.palmergames.bukkit.TownyChat.config.ChannelsSettings;
 import com.palmergames.bukkit.TownyChat.listener.EssentialsDiscordHookListener;
 import com.palmergames.bukkit.TownyChat.listener.TownyChatPlayerListener;
 import com.palmergames.bukkit.TownyChat.listener.ChatClipboardListener;
+import com.palmergames.bukkit.TownyChat.mention.ChatMention;
+import com.palmergames.bukkit.TownyChat.mention.ChatMentionListener;
+import com.palmergames.bukkit.TownyChat.mention.ChatMentionSettings;
 import com.palmergames.bukkit.TownyChat.standalone.StandaloneChat;
 import com.palmergames.bukkit.TownyChat.tasks.onLoadedTask;
 import com.palmergames.bukkit.TownyChat.util.EssentialsIntegration;
@@ -63,6 +66,7 @@ public class Chat extends JavaPlugin {
 	private Object essentials = null;
 	private Object papiexpansion;
 	private StandaloneChat standalone = null;
+	private ChatMention mention = null;
 
 	private static final String requiredTownyVersion = "0.103.0.0";
 	public static boolean usingPlaceholderAPI = false;
@@ -95,6 +99,7 @@ public class Chat extends JavaPlugin {
 			disableWithMessage("The config could not be loaded.");
 			return;
 		}
+		startMention();
 
 		/*
 		 * This executes the task with a 1 tick delay avoiding the bukkit depends bug.
@@ -152,6 +157,39 @@ public class Chat extends JavaPlugin {
 		}
 	}
 
+	/**
+	 * 名前を呼ぶ機能を読み込み、同じサーバーの発言を受けるリスナーを登録する。
+	 * Towny の有無にかかわらず動く。
+	 */
+	private void startMention() {
+		getDataFolder().mkdirs();
+		mention = new ChatMention(ChatMentionSettings.loadFile(new File(getDataFolder(), "mention.yml"), getLogger()));
+		pm.registerEvents(new ChatMentionListener(mention, (player, task) -> getScheduler().run(player, task)), this);
+	}
+
+	/**
+	 * 呼ばれた人へ見せる1行を作る。ほかのサーバーから届いた発言を配る hnmt-core が呼ぶ。
+	 * メソッドの名前と引数は、hnmt-core からリフレクションで呼ばれるので、変えないこと。
+	 *
+	 * @param before        本文より前の部分
+	 * @param message       発言の本文
+	 * @param after         本文より後の部分
+	 * @param recipientName 呼ばれたかを調べる人の名前
+	 * @return 書き換えた1行。機能が無効のとき、または名前が出ていないときは {@code null}
+	 */
+	public String renderMention(String before, String message, String after, String recipientName) {
+		return mention == null ? null : mention.renderFor(before, message, after, recipientName);
+	}
+
+	/**
+	 * 呼ばれた人に音を鳴らす。プレイヤーを扱えるスレッドから呼ぶこと。hnmt-core が呼ぶ。
+	 *
+	 * @param player 呼ばれた人
+	 */
+	public void notifyMention(Player player) {
+		if (mention != null) mention.notify(player);
+	}
+
 	public static Chat getTownyChat() {
 		return chat;
 	}
@@ -170,6 +208,7 @@ public class Chat extends JavaPlugin {
 		channels = null;
 		playerChannelMap = null;
 		standalone = null;
+		mention = null;
 	}
 
 	/**
