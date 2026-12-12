@@ -95,13 +95,14 @@ class ChatMentionListenerTest {
 	}
 
 	@Test
-	void 自分の発言には反応しない() {
+	void 自分の発言でも自分の名前に反応する() {
 		var taro = fake("Taro");
 		var event = chat(taro, "Taro は私です", taro);
 		listener.onChat(event);
-		assertTrue(taro.received().isEmpty());
-		assertEquals(Set.of(taro.player()), event.getRecipients());
-		assertTrue(sounded.isEmpty());
+		assertEquals(1, taro.received().size());
+		assertTrue(taro.received().get(0).contains("@Taro"));
+		assertTrue(event.getRecipients().isEmpty());
+		assertEquals(List.of(taro.player()), sounded);
 	}
 
 	@Test

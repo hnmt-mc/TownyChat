@@ -55,7 +55,6 @@ public final class ChatMentionListener implements Listener {
 		String message = event.getMessage();
 		List<Player> mentioned = new ArrayList<>();
 		for (Player recipient : new ArrayList<>(event.getRecipients())) {
-			if (recipient.getUniqueId().equals(event.getPlayer().getUniqueId())) continue;
 			String line = mention.renderFor(before, message, after, recipient.getName());
 			if (line == null) continue;
 			event.getRecipients().remove(recipient);
